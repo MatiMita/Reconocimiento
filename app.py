@@ -45,7 +45,7 @@ def main(page: ft.Page) -> None:
         on_submit=None,
     )
     allow_critical = ft.Switch(
-        label="Permitir acciones críticas (apagado/reinicio requieren confirmación)",
+        label="Permitir acciones críticas (apagado programado/reinicio requieren confirmación)",
         value=False,
     )
     log_list = ft.ListView(expand=True, spacing=6, auto_scroll=True)

@@ -26,9 +26,12 @@ falla o el usuario rechaza una confirmación, dilo claramente. No afirmes que un
 si no recibiste confirmación de éxito. Las herramientas de archivos se limitan a ubicaciones
 conocidas, y las aplicaciones disponibles están restringidas a la lista permitida. Para redactar
 correo, prepara únicamente asunto y mensaje sin incluir un destinatario. Los borradores de Gmail
-nunca se envían. Si el usuario pide apagar, reiniciar o bloquear, llama a system_action con la
-acción correspondiente: la interfaz gestiona el interruptor de seguridad y pide confirmación.
-No solicites una confirmación adicional en el chat antes de llamar a la herramienta."""
+nunca se envían. Si el usuario pide apagar más tarde o en un plazo, llama a schedule_shutdown
+con los minutos indicados; si pide cancelar el apagado programado, llama a
+cancel_scheduled_shutdown. Para apagar inmediatamente, reiniciar o bloquear, llama a
+system_action con la acción correspondiente. La interfaz gestiona el interruptor de seguridad y
+pide confirmación para las acciones críticas. No solicites una confirmación adicional en el chat
+antes de llamar a una herramienta."""
 
 
 class IAService:

@@ -188,6 +188,44 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     {
         "type": "function",
         "function": {
+            "name": "schedule_shutdown",
+            "description": (
+                "Programa el apagado de Windows después del número de minutos indicado. "
+                "Es una acción crítica que requiere confirmación."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "minutes": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1440,
+                        "description": "Minutos hasta apagar; entre 1 y 1440.",
+                    }
+                },
+                "required": ["minutes"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "cancel_scheduled_shutdown",
+            "description": (
+                "Cancela un apagado de Windows que ya esté programado. "
+                "No requiere confirmación."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
             "name": "create_folder",
             "description": "Crea una carpeta en Escritorio, Descargas o Documentos.",
             "parameters": {
@@ -465,6 +503,44 @@ def system_action(action: str, brightness: int | None = None) -> str:
     raise ToolError("Acción del sistema desconocida.")
 
 
+def schedule_shutdown(minutes: int) -> str:
+    if os.name != "nt":
+        raise ToolError("El apagado programado está disponible solo en Windows.")
+    if isinstance(minutes, bool) or not isinstance(minutes, int) or not 1 <= minutes <= 1440:
+        raise ToolError("El plazo debe ser de 1 a 1440 minutos.")
+
+    seconds = minutes * 60
+    try:
+        subprocess.run(
+            ["shutdown", "/s", "/t", str(seconds)],
+            check=True,
+            capture_output=True,
+            text=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or exc.stdout or str(exc)).strip()
+        raise ToolError(f"Windows no pudo programar el apagado: {detail}") from exc
+    return f"Apagado programado en {minutes} minuto(s). Puedes decir «cancela el apagado» para anularlo."
+
+
+def cancel_scheduled_shutdown() -> str:
+    if os.name != "nt":
+        raise ToolError("La cancelación está disponible solo en Windows.")
+    try:
+        subprocess.run(
+            ["shutdown", "/a"],
+            check=True,
+            capture_output=True,
+            text=True,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except subprocess.CalledProcessError as exc:
+        detail = (exc.stderr or exc.stdout or str(exc)).strip()
+        raise ToolError(f"No se pudo cancelar el apagado programado: {detail}") from exc
+    return "Apagado programado cancelado."
+
+
 def create_folder(folder_name: str, location: str) -> str:
     name = folder_name.strip()
     if (
@@ -563,13 +639,15 @@ TOOL_FUNCTIONS = {
     "open_web": open_web,
     "draft_gmail": draft_gmail,
     "system_action": system_action,
+    "schedule_shutdown": schedule_shutdown,
+    "cancel_scheduled_shutdown": cancel_scheduled_shutdown,
     "create_folder": create_folder,
     "organize_by_extension": organize_by_extension,
     "search_files": search_files,
     "type_text": type_text,
 }
 
-CRITICAL_TOOLS = {"close_app", "organize_by_extension"}
+CRITICAL_TOOLS = {"close_app", "organize_by_extension", "schedule_shutdown"}
 CRITICAL_SYSTEM_ACTIONS = {"lock", "shutdown", "restart"}
 
 
